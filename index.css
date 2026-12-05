@@ -126,7 +126,12 @@ h1, h2, h3, .font-display { font-family: 'Zilla Slab', serif; }
 .register-table th, .register-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .register-table th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.02em; color: var(--ink-soft); }
 
+.print-only { display: none; }
 @media print {
+  @page { size: A4; margin: 12mm; }
+  .print-only { display: block !important; }
+  .print-only table { page-break-inside: auto; }
+  .print-only tr { page-break-inside: avoid; }
   .topbar, .nav-bottom, .no-print { display: none !important; }
   body { background: #fff; }
   .container { max-width: 100%; padding: 0; }
