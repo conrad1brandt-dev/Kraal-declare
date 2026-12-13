@@ -18,11 +18,12 @@ import Registers from "./Registers";
 import FarmUpdate from "./FarmUpdate";
 import Kpis from "./Kpis";
 import Budget from "./Budget";
+import CountCheck from "./CountCheck";
 
 const SCREEN_TITLES = {
   home: null, animals: "Animals", owners: "Owners & Brands", declarations: "Declaration",
   slaughter: "Slaughter", finances: "Finances", health: "Losses & Health", feed: "Feed / Vaccines / Meds",
-  grazing: "Grazing & Water", registers: "Registers", more: "More", settings: "Establishment", kpis: "Farm KPIs", budget: "Monthly budget",
+  grazing: "Grazing & Water", registers: "Registers", countcheck: "Count check", more: "More", settings: "Establishment", kpis: "Farm KPIs", budget: "Monthly budget",
 };
 
 function buildQueueExecutors(estId) {
@@ -37,6 +38,7 @@ function buildQueueExecutors(estId) {
     }),
     "slaughter:insert": (payload) => runSlaughterInsert(estId, payload),
     "birth:insert": (payload) => runBirthInsert(estId, payload),
+    "count_check:insert": (payload) => supabase.from("count_check_lines").upsert(payload.rows.map((r) => ({ establishment_id: estId, ...r })), { onConflict: "id" }),
   };
 }
 
@@ -48,6 +50,7 @@ const QUEUE_LABELS = {
   "transactions:insert": "New finance entry",
   "slaughter:insert": "New slaughter record",
   "birth:insert": "New birth",
+  "count_check:insert": "Count check",
 };
 
 export default function App() {
@@ -246,6 +249,7 @@ export default function App() {
       {screen === "registers" && <Registers establishmentId={establishment.id} isAdmin={isAdmin} />}
       {screen === "health" && <LossesHealth establishmentId={establishment.id} isAdmin={isAdmin} />}
       {screen === "feed" && <LossesHealth establishmentId={establishment.id} isAdmin={isAdmin} initialTab="feed" />}
+      {screen === "countcheck" && <CountCheck establishmentId={establishment.id} isAdmin={isAdmin} />}
       {screen === "kpis" && <Kpis establishmentId={establishment.id} />}
       {screen === "budget" && <Budget establishmentId={establishment.id} isAdmin={isAdmin} />}
       {screen === "more" && <MoreScreen establishment={establishment} onNavigate={setScreen} isAdmin={isAdmin} />}
@@ -272,6 +276,9 @@ function MoreScreen({ establishment, onNavigate, isAdmin }) {
             <span>Farm Update (for sharing)</span>
           </button>
         )}
+        <button className="card row-between" style={{ padding: 16, cursor: "pointer", textAlign: "left" }} onClick={() => onNavigate("countcheck")}>
+          <span>Count check (herd audit)</span>
+        </button>
         <button className="card row-between" style={{ padding: 16, cursor: "pointer", textAlign: "left" }} onClick={() => onNavigate("kpis")}>
           <span>Farm KPIs</span>
         </button>
