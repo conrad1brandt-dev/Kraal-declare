@@ -19,7 +19,7 @@ function categorizeCC(species, breedCategory, sexRaw) {
   if (species === "sheep" || species === "goats") {
     if (bc.includes("lam")) return isMale ? "Lam (male)" : "Lam (female)";
     if (bc.includes("hamel") || bc.includes("kapater")) return "Hamel/Kapater";
-    if (bc.includes("ram") || bc.includes("bok") || bc.includes("buck")) return "Ram/Buck";
+    if (bc.includes("ram") || bc.includes("buck")) return "Ram/Buck";
     if (bc.includes("jong")) return "Jong Ooie";
     if (bc.includes("groot")) return "Groot Ooie";
     return OTHER;
@@ -344,16 +344,15 @@ export default function CountCheck({ establishmentId, isAdmin }) {
             const byOwner = {};
             ck.lines.forEach((l) => {
               const o = (byOwner[l.owner_key] = byOwner[l.owner_key] || { sys: 0, act: 0, entered: false });
-              o.sys += l.system_at_check || 0;
-              if (l.actual !== null && l.actual !== undefined) { o.act += l.actual; o.entered = true; }
+              if (l.actual !== null && l.actual !== undefined) { o.sys += l.system_at_check || 0; o.act += l.actual; o.entered = true; }
             });
             const totAct = ck.lines.reduce((s, l) => s + (l.actual || 0), 0);
-            const totSys = ck.lines.reduce((s, l) => s + (l.system_at_check || 0), 0);
+            const totSys = ck.lines.reduce((s, l) => s + (l.actual !== null && l.actual !== undefined ? (l.system_at_check || 0) : 0), 0);
             return (
               <div key={ck.id} className="card" style={{ padding: 0 }}>
                 <button onClick={() => setOpenCheck(isOpen ? null : ck.id)} className="row-between" style={{ width: "100%", padding: "12px 14px", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}>
                   <span style={{ fontWeight: 600 }}>{ck.check_date}</span>
-                  <span style={{ fontSize: 12, color: "var(--ink-soft)" }}>counted {totAct} · app held {totSys} · <Diff a={totAct} s={totSys} /></span>
+                  <span style={{ fontSize: 12, color: "var(--ink-soft)" }}>counted {totAct} · app held (same lines) {totSys} · <Diff a={totAct} s={totSys} /></span>
                 </button>
                 {isOpen && (
                   <div style={{ padding: "0 14px 12px" }}>
@@ -379,7 +378,7 @@ export default function CountCheck({ establishmentId, isAdmin }) {
                         <span style={{ width: 40, textAlign: "right" }}>{k === "unsplit" ? "" : <Diff a={r.entered ? r.act : null} s={r.sys} />}</span>
                       </div>
                     ))}
-                    <p style={{ fontSize: 11, color: "var(--ink-soft)", marginTop: 6 }}>Columns: app held on that day, then your count, then the difference.</p>
+                    <p style={{ fontSize: 11, color: "var(--ink-soft)", marginTop: 6 }}>Columns: app held on that day, then your count, then the difference. Totals and owner rows only compare the lines you actually counted (animals you did not count, such as cattle, are left out).</p>
                     {isAdmin && (
                       <button onClick={() => deleteCheck(ck.id)} style={{ marginTop: 8, background: "none", border: "none", color: "var(--red)", cursor: "pointer", display: "flex", alignItems: "center", gap: 4, fontSize: 13 }}>
                         <Trash2 size={14} /> Delete this count
