@@ -39,7 +39,7 @@ export default function Animals({ establishmentId, isAdmin }) {
     try {
     const res = await Promise.all([
       dbRead(`animals:${establishmentId}`, () =>
-        supabase.from("animals").select("*, owners(full_name)").eq("establishment_id", establishmentId).order("created_at", { ascending: false })
+        supabase.from("animals").select("*, owners(full_name, nickname)").eq("establishment_id", establishmentId).order("created_at", { ascending: false })
       ),
       dbRead(`owners_lite:${establishmentId}`, () =>
         supabase.from("owners").select("id, full_name, brand_marks(*)").eq("establishment_id", establishmentId)
@@ -54,13 +54,28 @@ export default function Animals({ establishmentId, isAdmin }) {
 
   const activeCount = useMemo(() => animals.filter((a) => a.status === "active").length, [animals]);
 
+  // Each owner's ID prefixes (MORGAN, HELMUT, HAAS…), taken from their animals' temporary IDs, so that
+  // searching "Morgan" also finds that owner's animals that were born straight onto an official tag.
+  const ownerPrefixes = useMemo(() => {
+    const m = {};
+    for (const a of animals) for (const id of [a.eartag_number, a.previous_tag]) {
+      const p = /^([A-Za-z]{2,})-/.exec(id || "");
+      if (p && a.owner_id) (m[a.owner_id] = m[a.owner_id] || new Set()).add(p[1].toLowerCase());
+    }
+    return m;
+  }, [animals]);
+
   const filtered = useMemo(() => animals.filter((a) => {
     if (speciesFilter !== "all" && a.species !== speciesFilter) return false;
     if (!query.trim()) return true;
-    const q = query.toLowerCase();
+    const q = query.toLowerCase().trim();
     const qn = q.replace(/\s+/g, "");
-    return a.eartag_number.toLowerCase().replace(/\s+/g, "").includes(qn) || (a.previous_tag || "").toLowerCase().includes(q) || (a.owners?.full_name || "").toLowerCase().includes(q);
-  }), [animals, speciesFilter, query]);
+    return a.eartag_number.toLowerCase().replace(/\s+/g, "").includes(qn)
+      || (a.previous_tag || "").toLowerCase().includes(q)
+      || (a.owners?.full_name || "").toLowerCase().includes(q)
+      || (a.owners?.nickname || "").toLowerCase().includes(q)
+      || [...(ownerPrefixes[a.owner_id] || [])].some((p) => p.startsWith(qn));
+  }), [animals, speciesFilter, query, ownerPrefixes]);
 
   async function addAnimal(form) {
     await dbWrite(
