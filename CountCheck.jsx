@@ -17,7 +17,7 @@ function categorizeCC(species, breedCategory, sexRaw) {
   const bc = (breedCategory || "").toLowerCase();
   const isMale = (sexRaw || "").toString().trim().toUpperCase().startsWith("M");
   if (species === "sheep" || species === "goats") {
-    if (bc.includes("lam")) return isMale ? "Lam (male)" : "Lam (female)";
+    if (bc.includes("lam")) return !(sexRaw || "").toString().trim() ? "Lam (sex not given)" : isMale ? "Lam (male)" : "Lam (female)";
     if (bc.includes("hamel") || bc.includes("kapater")) return "Hamel/Kapater";
     if (bc.includes("ram") || bc.includes("buck")) return "Ram/Buck";
     if (bc.includes("jong")) return "Jong Ooie";
